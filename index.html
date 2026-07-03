@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Dagi Math — Puzzle Garden</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --cream:#FFF8ED;
+    --plum:#3D2C5F;
+    --pink:#FF6FA5;
+    --yellow:#FFD23F;
+    --sky:#4CC9F0;
+    --green:#6BCB77;
+    --coral:#FF8C61;
+    --white:#FFFFFF;
+    --shadow: 0 6px 0 rgba(61,44,95,0.18);
+    --radius-lg: 28px;
+    --radius-md: 20px;
+    --radius-sm: 14px;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background: var(--cream);
+    font-family:'Nunito', sans-serif;
+    color: var(--plum);
+    min-height:100vh;
+    overflow-x:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3, .display{
+    font-family:'Baloo 2', sans-serif;
+  }
+  button{ font-family: inherit; }
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+  }
+
+  /* ---------- Background sky ---------- */
+  .sky{
+    position:fixed; inset:0; z-index:-1;
+    background: linear-gradient(180deg, #CDEEFB 0%, #FFF8ED 55%);
+  }
+  .sun{
+    position:fixed; top:-40px; right:-40px; width:180px; height:180px; border-radius:50%;
+    background: radial-gradient(circle at 35% 35%, #FFE58A, var(--yellow));
+    box-shadow: 0 0 60px rgba(255,210,63,0.5);
+    z-index:-1;
+  }
+  .cloud{
+    position:fixed; z-index:-1; opacity:0.9;
+    width:90px; height:34px; background:#fff; border-radius:100px;
+    filter: drop-shadow(0 6px 0 rgba(0,0,0,0.03));
+  }
+  .cloud::before, .cloud::after{
+    content:''; position:absolute; background:#fff; border-radius:50%;
+  }
+  .cloud::before{ width:50px; height:50px; top:-24px; left:10px; }
+  .cloud::after{ width:36px; height:36px; top:-16px; left:50px; }
+  .cloud1{ top:60px; left:6%; transform:scale(0.8); animation: drift 40s linear infinite; }
+  .cloud2{ top:120px; right:8%; transform:scale(0.6); animation: drift 55s linear infinite reverse; }
+  @keyframes drift{ from{ transform: translateX(-30px) scale(0.8);} to{ transform: translateX(30px) scale(0.8);} }
+
+  /* ---------- Layout shell ---------- */
+  .app{
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 24px 20px 140px;
+    min-height:100vh;
+    position:relative;
+  }
+  .screen{ display:none; }
+  .screen.active{ display:block; animation: fadeUp 0.45s ease; }
+  @keyframes fadeUp{ from{ opacity:0; transform: translateY(14px);} to{ opacity:1; transform:none; } }
+
+  /* ---------- Header ---------- */
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom: 18px;
+  }
+  .brand{
+    display:flex; align-items:center; gap:10px;
+  }
+  .brand .logo-dot{
+    width:38px; height:38px; border-radius:50%;
+    background: var(--pink);
+    display:flex; align-items:center; justify-content:center;
+    font-size:20px; box-shadow: var(--shadow);
+  }
+  .brand-text{ font-weight:800; font-size:22px; line-height:1; }
+  .brand-text small{ display:block; font-size:11px; font-weight:700; color: var(--coral); letter-spacing:0.06em; text-transform:uppercase; margin-top:2px;}
+
+  .star-counter{
+    display:flex; align-items:center; gap:8px;
+    background: var(--white);
+    border-radius: 999px;
+    padding: 8px 16px 8px 10px;
+    box-shadow: var(--shadow);
+    font-weight:800; font-size:16px;
+  }
+  .star-counter .icon{ font-size:20px; }
+
+  .back-btn{
+    background:none; border:none; cursor:pointer;
+    font-weight:800; font-size:15px; color: var(--plum);
+    display:flex; align-items:center; gap:6px;
+    padding:8px 6px;
+    border-radius: 10px;
+  }
+  .back-btn:hover{ background: rgba(61,44,95,0.06); }
+  .back-btn:focus-visible, button:focus-visible, .choice-btn:focus-visible{
+    outline: 3px solid var(--sky); outline-offset: 2px;
+  }
+
+  .sound-btn{
+    width:42px; height:42px; border-radius:50%; border:none; cursor:pointer;
+    background: var(--white); box-shadow: var(--shadow);
+    font-size:19px; display:flex; align-items:center; justify-content:center;
+    flex:none; transition: transform 0.08s ease;
+  }
+  .sound-btn:hover{ transform: translateY(-2px); }
+  .sound-btn.muted{ opacity:0.5; }
+  .topbar-right{ display:flex; align-items:center; gap:10px; }
+
+  .speak-question-btn{
+    background: var(--white); border: none; cursor:pointer;
+    width:44px; height:44px; border-radius:50%;
+    box-shadow: var(--shadow); font-size:20px;
+    display:inline-flex; align-items:center; justify-content:center;
+    vertical-align: middle; margin-left:8px;
+    transition: transform 0.08s ease;
+  }
+  .speak-question-btn:hover{ transform: translateY(-2px) scale(1.05); }
+  .speak-question-btn.speaking{ animation: speakPulse 0.6s ease infinite; }
+  @keyframes speakPulse{ 0%,100%{ box-shadow: var(--shadow);} 50%{ box-shadow: 0 6px 0 rgba(61,44,95,0.18), 0 0 0 6px rgba(76,201,240,0.25);} }
+  .question-row{ display:flex; align-items:center; justify-content:center; gap:4px; flex-wrap:wrap; }
+
+  /* ---------- Hero / Home ---------- */
+  .hero{
+    text-align:center;
+    padding: 18px 12px 8px;
+  }
+  .hero h1{
+    font-size: clamp(34px, 7vw, 54px);
+    margin: 6px 0 4px;
+    color: var(--plum);
+    text-shadow: 3px 3px 0 var(--yellow);
+  }
+  .hero p{
+    font-size: clamp(15px,2.4vw,18px);
+    font-weight:700;
+    color: #6B5A8E;
+    max-width: 480px;
+    margin: 0 auto 4px;
+  }
+
+  .garden-strip{
+    margin: 18px auto 6px;
+    max-width: 680px;
+    background: linear-gradient(180deg, #EAF9E4 0%, #DFF3D8 100%);
+    border-radius: var(--radius-lg);
+    padding: 18px 14px 10px;
+    box-shadow: var(--shadow);
+    position:relative;
+    overflow:hidden;
+  }
+  .garden-strip .hill{
+    position:absolute; bottom:-10px; left:0; right:0; height:40px;
+    background: var(--green); opacity:0.35; border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  }
+
+  .garden-row{
+    display:flex; flex-wrap:wrap; gap:6px; justify-content:center;
+    min-height: 48px; position:relative; z-index:1;
+    align-items:flex-end;
+  }
+  .flower{
+    font-size: 26px;
+    display:inline-block;
+    animation: bloom 0.5s ease;
+  }
+  @keyframes bloom{
+    0%{ transform: scale(0) rotate(-15deg); opacity:0;}
+    70%{ transform: scale(1.2) rotate(6deg); opacity:1;}
+    100%{ transform: scale(1) rotate(0);}
+  }
+  .garden-empty{
+    font-weight:800; color:#7A9B70; font-size:14px; text-align:center; padding:8px;
+  }
+
+  .start-btn{
+    display:block; margin: 22px auto 0;
+    background: var(--pink);
+    color:#fff; border:none; cursor:pointer;
+    font-family:'Baloo 2', sans-serif; font-weight:700;
+    font-size: clamp(18px,3vw,22px);
+    padding: 16px 40px;
+    border-radius: 999px;
+    box-shadow: 0 8px 0 #D14E82;
+    transition: transform 0.08s ease, box-shadow 0.08s ease;
+  }
+  .start-btn:hover{ transform: translateY(-2px); }
+  .start-btn:active{ transform: translateY(4px); box-shadow: 0 4px 0 #D14E82; }
+
+  /* ---------- Level cards ---------- */
+  .levels-title{
+    text-align:center; margin: 34px 0 16px; font-size: clamp(20px,3.6vw,26px);
+  }
+  .level-grid{
+    display:grid; grid-template-columns: repeat(2, 1fr); gap: 16px;
+  }
+  @media (max-width:560px){ .level-grid{ grid-template-columns: 1fr; } }
+
+  .quiz-card{
+    display:flex; align-items:center; gap:16px;
+    background: linear-gradient(120deg, var(--pink) 0%, var(--coral) 100%);
+    border-radius: var(--radius-md);
+    padding: 20px 22px;
+    margin-top: 18px;
+    cursor:pointer; border:none; width:100%; text-align:left;
+    box-shadow: 0 6px 0 #D1512F;
+    transition: transform 0.1s ease;
+    font-family:inherit; color:#fff;
+  }
+  .quiz-card:hover{ transform: translateY(-3px); }
+  .quiz-card:active{ transform: translateY(1px); }
+  .quiz-card-icon{
+    width:56px; height:56px; border-radius:16px; flex:none;
+    background: rgba(255,255,255,0.25);
+    display:flex; align-items:center; justify-content:center; font-size:28px;
+  }
+  .quiz-card-title{ font-weight:800; font-size:18px; font-family:'Baloo 2', sans-serif; }
+  .quiz-card-desc{ font-size:13px; font-weight:700; opacity:0.9; margin-top:2px; }
+  .quiz-card-arrow{ margin-left:auto; font-size:22px; font-weight:800; flex:none; }
+
+  .level-card{
+    background: var(--white);
+    border-radius: var(--radius-md);
+    padding: 18px;
+    box-shadow: var(--shadow);
+    cursor:pointer; border:none; text-align:left;
+    display:flex; gap:14px; align-items:center;
+    transition: transform 0.1s ease;
+    font-family:inherit; color: var(--plum);
+  }
+  .level-card:hover{ transform: translateY(-3px); }
+  .level-card:active{ transform: translateY(1px); }
+  .level-icon{
+    width:56px; height:56px; border-radius:16px; flex:none;
+    display:flex; align-items:center; justify-content:center; font-size:28px;
+  }
+  .lvl-1 .level-icon{ background:#FFE1EC; }
+  .lvl-2 .level-icon{ background:#DFF3FF; }
+  .lvl-3 .level-icon{ background:#FFF1CC; }
+  .lvl-4 .level-icon{ background:#E4F7E1; }
+  .level-name{ font-weight:800; font-size:17px; font-family:'Baloo 2', sans-serif; }
+  .level-desc{ font-size:13px; font-weight:700; color:#7B6C99; margin-top:2px;}
+  .level-stars{ margin-top:6px; font-size:13px; font-weight:800; color: var(--coral); }
+
+  /* ---------- Play screen ---------- */
+  .play-header{
+    display:flex; align-items:center; justify-content:space-between; margin-bottom: 6px;
+  }
+  .progress-track{
+    height:12px; background:#EDE6F8; border-radius:999px; overflow:hidden; margin: 10px 0 24px;
+  }
+  .progress-fill{
+    height:100%; background: var(--sky); border-radius:999px; transition: width 0.4s ease;
+  }
+
+  .puzzle-card{
+    background: var(--white);
+    border-radius: var(--radius-lg);
+    padding: clamp(20px,4vw,34px);
+    box-shadow: var(--shadow);
+    text-align:center;
+  }
+  .puzzle-question{
+    font-family:'Baloo 2', sans-serif;
+    font-size: clamp(20px,4vw,28px);
+    margin: 0 0 18px;
+  }
+  .visual-area{
+    min-height: 100px;
+    display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:10px;
+    margin-bottom: 22px;
+  }
+  .obj-emoji{ font-size: clamp(30px,6vw,40px); }
+  .obj-emoji.faded{ opacity:0.25; filter: grayscale(1); }
+
+  .block-group{ display:flex; gap:14px; align-items:center; flex-wrap:wrap; justify-content:center; }
+  .block-set{ display:grid; grid-template-columns: repeat(5, 1fr); gap:6px; }
+  .block{ width: 22px; height:22px; border-radius:6px; }
+  .block-a{ background: var(--sky); }
+  .block-b{ background: var(--coral); }
+  .plus-sign, .eq-sign{ font-family:'Baloo 2',sans-serif; font-size: 30px; font-weight:800; color:#B5A9CF; }
+
+  .pattern-row{ display:flex; gap:10px; align-items:center; justify-content:center; flex-wrap:wrap; }
+  .pattern-item{
+    width:52px; height:52px; border-radius:14px; background:#F3EEFB;
+    display:flex; align-items:center; justify-content:center; font-size:26px; font-weight:800;
+  }
+  .pattern-item.blank{ background: repeating-linear-gradient(45deg, #F3EEFB, #F3EEFB 6px, #E7DFF6 6px, #E7DFF6 12px); font-size:22px; color:#B5A9CF; }
+
+  .choices{
+    display:grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
+  }
+  @media (max-width:520px){ .choices{ grid-template-columns: repeat(2,1fr); } }
+  .choice-btn{
+    background: var(--sky);
+    color: #fff; border:none; cursor:pointer;
+    border-radius: var(--radius-sm);
+    font-family:'Baloo 2', sans-serif; font-weight:700;
+    font-size: clamp(18px,3.4vw,24px);
+    padding: 16px 8px;
+    box-shadow: 0 6px 0 #2B9BC4;
+    transition: transform 0.08s ease;
+  }
+  .choice-btn:hover{ transform: translateY(-2px); }
+  .choice-btn:active{ transform: translateY(3px); }
+  .choice-btn.correct{ background: var(--green); box-shadow: 0 6px 0 #4A9E55; animation: pulse 0.4s ease; }
+  .choice-btn.wrong{ background: #F5A0A0; box-shadow: 0 6px 0 #C96565; animation: shake 0.4s ease; }
+  .choice-btn:disabled{ cursor:default; }
+  @keyframes pulse{ 0%{transform:scale(1);} 50%{transform:scale(1.08);} 100%{transform:scale(1);} }
+  @keyframes shake{ 0%,100%{transform:translateX(0);} 25%{transform:translateX(-6px);} 75%{transform:translateX(6px);} }
+
+  .feedback{
+    min-height: 30px; font-weight:800; font-size: 17px; margin-top: 16px;
+  }
+  .feedback.good{ color: #3E9F4A; }
+  .feedback.bad{ color: #C9645A; }
+
+  .next-btn{
+    margin-top: 14px;
+    background: var(--yellow); color: var(--plum); border:none; cursor:pointer;
+    font-family:'Baloo 2', sans-serif; font-weight:700; font-size:18px;
+    padding: 12px 30px; border-radius: 999px;
+    box-shadow: 0 6px 0 #D4A600;
+    display:none;
+  }
+  .next-btn.show{ display:inline-block; animation: fadeUp 0.3s ease; }
+
+  /* ---------- Complete screen ---------- */
+  .complete-card{
+    background: var(--white); border-radius: var(--radius-lg);
+    padding: 40px 24px; text-align:center; box-shadow: var(--shadow);
+  }
+  .complete-card .big-flowers{ font-size: 46px; margin-bottom:6px; letter-spacing:4px; }
+  .complete-card h2{ font-size: clamp(24px,4.5vw,32px); margin:6px 0; }
+  .complete-card p{ font-weight:700; color:#7B6C99; }
+  .complete-actions{ display:flex; gap:12px; justify-content:center; margin-top: 22px; flex-wrap:wrap; }
+  .pill-btn{
+    border:none; cursor:pointer; font-family:'Baloo 2', sans-serif; font-weight:700;
+    font-size:16px; padding: 12px 26px; border-radius:999px;
+  }
+  .pill-btn.primary{ background: var(--pink); color:#fff; box-shadow: 0 6px 0 #D14E82; }
+  .pill-btn.secondary{ background:#EDE6F8; color:var(--plum); box-shadow: 0 6px 0 #D3C7EE; }
+
+  /* confetti */
+  .confetti-piece{
+    position:fixed; top:-20px; width:10px; height:14px; z-index:50;
+    border-radius:2px; pointer-events:none;
+    animation: fall linear forwards;
+  }
+  @keyframes fall{
+    to{ transform: translateY(110vh) rotate(360deg); opacity:0.9; }
+  }
+
+  .footer-note{
+    text-align:center; font-size:12px; color:#B7ABD0; font-weight:700; margin-top: 40px;
+  }
+</style>
+</head>
+<body>
+
+<div class="sky"></div>
+<div class="sun"></div>
+<div class="cloud cloud1"></div>
+<div class="cloud cloud2"></div>
+
+<div class="app">
+
+  <!-- HOME SCREEN -->
+  <section id="screen-home" class="screen active">
+    <div class="topbar">
+      <div class="brand">
+        <div class="logo-dot">➗</div>
+        <div class="brand-text">Dagi Math<small>Puzzle Garden</small></div>
+      </div>
+      <div class="topbar-right">
+        <button class="sound-btn" id="sound-toggle-home" title="Turn sound on or off" aria-label="Turn sound on or off">🔊</button>
+        <div class="star-counter"><span class="icon">⭐</span><span id="home-star-count">0</span></div>
+      </div>
+    </div>
+
+    <div class="hero">
+      <h1>Grow Your Math Garden!</h1>
+      <p>Solve fun puzzles and watch flowers bloom in your very own garden.</p>
+    </div>
+
+    <div class="garden-strip">
+      <div class="hill"></div>
+      <div class="garden-row" id="garden-row">
+        <div class="garden-empty">Your garden is waiting to bloom — solve a puzzle to plant your first flower! 🌱</div>
+      </div>
+    </div>
+
+    <button class="start-btn" id="start-btn">Let's Play! 🌟</button>
+
+    <h2 class="levels-title">Choose a Puzzle Patch</h2>
+    <div class="level-grid" id="level-grid"></div>
+
+    <button class="quiz-card" id="quiz-card">
+      <div class="quiz-card-icon">🏆</div>
+      <div>
+        <div class="quiz-card-title">Big Quiz Challenge</div>
+        <div class="quiz-card-desc">20 mixed questions — see how many you can get right!</div>
+      </div>
+      <div class="quiz-card-arrow">→</div>
+    </button>
+
+    <div class="footer-note">Made with ❤️ for young mathematicians</div>
+  </section>
+
+  <!-- PLAY SCREEN -->
+  <section id="screen-play" class="screen">
+    <div class="topbar">
+      <button class="back-btn" id="play-back-btn">← Back</button>
+      <div class="topbar-right">
+        <button class="sound-btn" id="sound-toggle-play" title="Turn sound on or off" aria-label="Turn sound on or off">🔊</button>
+        <div class="star-counter"><span class="icon">⭐</span><span id="play-star-count">0</span></div>
+      </div>
+    </div>
+    <div class="play-header">
+      <h3 id="play-level-title" style="margin:0;"></h3>
+      <span id="play-progress-label" style="font-weight:800; color:#7B6C99;"></span>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+
+    <div class="puzzle-card">
+      <div class="question-row">
+        <div class="puzzle-question" id="puzzle-question"></div>
+        <button class="speak-question-btn" id="speak-question-btn" title="Read the question aloud" aria-label="Read the question aloud">🔊</button>
+      </div>
+      <div class="visual-area" id="visual-area"></div>
+      <div class="choices" id="choices"></div>
+      <div class="feedback" id="feedback"></div>
+      <button class="next-btn" id="next-btn">Next Puzzle →</button>
+    </div>
+  </section>
+
+  <!-- COMPLETE SCREEN -->
+  <section id="screen-complete" class="screen">
+    <div class="complete-card">
+      <div class="big-flowers" id="complete-flowers">🌸🌷🌻🌼🌺</div>
+      <h2 id="complete-title">Puzzle Patch Complete!</h2>
+      <p id="complete-summary"></p>
+      <div class="complete-actions">
+        <button class="pill-btn primary" id="replay-btn">Play Again</button>
+        <button class="pill-btn secondary" id="home-btn">Back to Garden</button>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------------- State ---------------- */
+  const state = {
+    totalStars: 0,
+    gardenFlowers: [],
+    currentLevel: null,
+    puzzles: [],
+    puzzleIndex: 0,
+    levelStars: 0,
+    answered: false,
+    soundOn: true,
+    roundLength: 5,
+    quizMode: false,
+    quizScore: 0,
+  };
+
+  const FLOWER_EMOJIS = ['🌸','🌷','🌻','🌼','🌺','🪷'];
+  const encourageGood = ["Great job! 🎉","You got it! ⭐","Super star! 🌟","Math whiz! 🎈","Yes! That's right! 🥳","Awesome work! 🌈"];
+  const encourageBad = ["Not quite — try again!","Almost! Give it another shot.","Keep trying, you can do it!","So close! One more try."];
+
+  const LEVELS = [
+    { id:'counting', name:'Counting Patch', icon:'🍎', desc:'Count the objects', cardClass:'lvl-1' },
+    { id:'addition',  name:'Addition Blocks', icon:'🧱', desc:'Add two groups', cardClass:'lvl-2' },
+    { id:'pattern',   name:'Pattern Party', icon:'🔷', desc:'Find what comes next', cardClass:'lvl-3' },
+    { id:'subtraction', name:'Subtraction Garden', icon:'🌷', desc:'Take some away', cardClass:'lvl-4' },
+  ];
+  const PUZZLES_PER_LEVEL = 5;
+  const QUIZ_LENGTH = 20;
+  const ALL_TYPES = ['counting','addition','subtraction','pattern'];
+
+  /* ---------------- Utilities ---------------- */
+  function rand(min, max){ return Math.floor(Math.random() * (max - min + 1)) + min; }
+  function shuffle(arr){ const a=[...arr]; for(let i=a.length-1;i>0;i--){ const j=rand(0,i); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+  function pick(arr){ return arr[rand(0, arr.length-1)]; }
+  function uniqueChoices(correct, min, max, count, spread){
+    spread = spread || 3;
+    const set = new Set([correct]);
+    let guard = 0;
+    while(set.size < count && guard < 200){
+      guard++;
+      let candidate = correct + rand(-spread, spread);
+      if(candidate < min) candidate = correct + rand(1,spread);
+      if(candidate > max) candidate = correct - rand(1,spread);
+      if(candidate >= min && candidate <= max) set.add(candidate);
+    }
+    return shuffle([...set]);
+  }
+
+  /* ---------------- Speech ---------------- */
+  const synth = window.speechSynthesis;
+  let kidVoice = null;
+
+  function pickVoice(){
+    if(!synth) return;
+    const voices = synth.getVoices();
+    if(!voices || voices.length === 0) return;
+    kidVoice = voices.find(v => /female|samantha|victoria|karen|zira/i.test(v.name) && v.lang.startsWith('en'))
+      || voices.find(v => v.lang.startsWith('en'))
+      || voices[0];
+  }
+  if(synth){
+    pickVoice();
+    synth.onvoiceschanged = pickVoice;
+  }
+
+  function speak(text){
+    if(!synth || !state.soundOn || !text) return;
+    synth.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    if(kidVoice) utter.voice = kidVoice;
+    utter.rate = 0.92;
+    utter.pitch = 1.15;
+    utter.volume = 1;
+    const btn = document.getElementById('speak-question-btn');
+    if(btn){
+      utter.onstart = () => btn.classList.add('speaking');
+      utter.onend = () => btn.classList.remove('speaking');
+      utter.onerror = () => btn.classList.remove('speaking');
+    }
+    synth.speak(utter);
+  }
+
+  function stopSpeaking(){
+    if(synth) synth.cancel();
+    const btn = document.getElementById('speak-question-btn');
+    if(btn) btn.classList.remove('speaking');
+  }
+
+  function setSoundOn(on){
+    state.soundOn = on;
+    if(!on) stopSpeaking();
+    [document.getElementById('sound-toggle-home'), document.getElementById('sound-toggle-play')].forEach(btn => {
+      if(!btn) return;
+      btn.textContent = on ? '🔊' : '🔇';
+      btn.classList.toggle('muted', !on);
+    });
+  }
+
+  document.getElementById('sound-toggle-home').addEventListener('click', () => setSoundOn(!state.soundOn));
+  document.getElementById('sound-toggle-play').addEventListener('click', () => setSoundOn(!state.soundOn));
+  document.getElementById('speak-question-btn').addEventListener('click', () => {
+    const puzzle = state.puzzles[state.puzzleIndex];
+    if(puzzle) speak(puzzle.question);
+  });
+
+  /* ---------------- Puzzle generators ---------------- */
+  function genCounting(){
+    const themes = [
+      {emoji:'🍎', noun:'apples'}, {emoji:'⭐', noun:'stars'}, {emoji:'🐞', noun:'ladybugs'},
+      {emoji:'🌸', noun:'flowers'}, {emoji:'🐝', noun:'bees'}, {emoji:'🎈', noun:'balloons'}
+    ];
+    const t = pick(themes);
+    const count = rand(3, 10);
+    const choices = uniqueChoices(count, 1, 12, 4);
+    return {
+      question: `How many ${t.noun} do you see?`,
+      renderVisual(container){
+        container.innerHTML = '';
+        for(let i=0;i<count;i++){
+          const span = document.createElement('span');
+          span.className = 'obj-emoji';
+          span.textContent = t.emoji;
+          container.appendChild(span);
+        }
+      },
+      choices: choices.map(v => ({label:String(v), value:v})),
+      correctValue: count
+    };
+  }
+
+  function genAddition(){
+    const a = rand(1,9), b = rand(1,9);
+    const sum = a+b;
+    const choices = uniqueChoices(sum, 2, 20, 4);
+    return {
+      question: `${a} + ${b} = ?`,
+      renderVisual(container){
+        container.innerHTML = '';
+        const wrap = document.createElement('div');
+        wrap.className = 'block-group';
+        const setA = document.createElement('div');
+        setA.className = 'block-set';
+        for(let i=0;i<a;i++){ const d=document.createElement('div'); d.className='block block-a'; setA.appendChild(d); }
+        const plus = document.createElement('div'); plus.className='plus-sign'; plus.textContent='+';
+        const setB = document.createElement('div');
+        setB.className = 'block-set';
+        for(let i=0;i<b;i++){ const d=document.createElement('div'); d.className='block block-b'; setB.appendChild(d); }
+        wrap.appendChild(setA); wrap.appendChild(plus); wrap.appendChild(setB);
+        container.appendChild(wrap);
+      },
+      choices: choices.map(v => ({label:String(v), value:v})),
+      correctValue: sum
+    };
+  }
+
+  function genSubtraction(){
+    const themeList = ['🌷','🌻','🍓','🐠','🦋'];
+    const emoji = pick(themeList);
+    const total = rand(5, 10);
+    const taken = rand(1, total-1);
+    const remain = total - taken;
+    const choices = uniqueChoices(remain, 0, 10, 4);
+    return {
+      question: `There are ${total} ${emojiName(emoji)}. ${taken} go away. How many are left?`,
+      renderVisual(container){
+        container.innerHTML = '';
+        for(let i=0;i<total;i++){
+          const span = document.createElement('span');
+          span.className = 'obj-emoji' + (i < taken ? ' faded' : '');
+          span.textContent = emoji;
+          container.appendChild(span);
+        }
+      },
+      choices: choices.map(v => ({label:String(v), value:v})),
+      correctValue: remain
+    };
+  }
+  function emojiName(e){
+    return { '🌷':'flowers', '🌻':'flowers', '🍓':'strawberries', '🐠':'fish', '🦋':'butterflies' }[e] || 'items';
+  }
+
+  function genPattern(){
+    // 50/50 shape-repeat pattern vs number skip pattern
+    if(Math.random() < 0.5){
+      const shapeSets = [['🔴','🔵'], ['🟢','🟡','🟣'], ['⭐','🌙'], ['🍎','🍌','🍇']];
+      const set = pick(shapeSets);
+      const period = set.length;
+      const length = 5;
+      const seq = [];
+      for(let i=0;i<length;i++) seq.push(set[i % period]);
+      const correct = set[length % period];
+      const choicePool = shuffle(set.slice());
+      while(choicePool.length < 4){
+        const extra = pick(['🟠','⚪','🟤','🔶'].filter(s => !choicePool.includes(s)));
+        if(extra) choicePool.push(extra);
+      }
+      const choices = shuffle(choicePool.slice(0,4).includes(correct) ? choicePool.slice(0,4) : [correct, ...choicePool.slice(0,3)]);
+      return {
+        question: `What comes next in the pattern?`,
+        renderVisual(container){
+          container.innerHTML = '';
+          const row = document.createElement('div'); row.className='pattern-row';
+          seq.forEach(s => {
+            const item = document.createElement('div'); item.className='pattern-item'; item.textContent = s;
+            row.appendChild(item);
+          });
+          const blank = document.createElement('div'); blank.className='pattern-item blank'; blank.textContent='?';
+          row.appendChild(blank);
+          container.appendChild(row);
+        },
+        choices: choices.map(v => ({label:v, value:v})),
+        correctValue: correct
+      };
+    } else {
+      const step = pick([1,2,5,10]);
+      const start = rand(1, 10) * step;
+      const seq = [start, start+step, start+2*step, start+3*step];
+      const correct = start + 4*step;
+      const choices = uniqueChoices(correct, 1, correct + 20, 4);
+      return {
+        question: `What number comes next?`,
+        renderVisual(container){
+          container.innerHTML = '';
+          const row = document.createElement('div'); row.className='pattern-row';
+          seq.forEach(n => {
+            const item = document.createElement('div'); item.className='pattern-item'; item.textContent = n;
+            row.appendChild(item);
+          });
+          const blank = document.createElement('div'); blank.className='pattern-item blank'; blank.textContent='?';
+          row.appendChild(blank);
+          container.appendChild(row);
+        },
+        choices: choices.map(v => ({label:String(v), value:v})),
+        correctValue: correct
+      };
+    }
+  }
+
+  const GENERATORS = {
+    counting: genCounting,
+    addition: genAddition,
+    subtraction: genSubtraction,
+    pattern: genPattern
+  };
+
+  /* ---------------- Rendering: Home ---------------- */
+  const gardenRow = document.getElementById('garden-row');
+  const homeStarCount = document.getElementById('home-star-count');
+  const playStarCount = document.getElementById('play-star-count');
+  const levelGrid = document.getElementById('level-grid');
+
+  function renderGarden(){
+    homeStarCount.textContent = state.totalStars;
+    playStarCount.textContent = state.totalStars;
+    if(state.gardenFlowers.length === 0){
+      gardenRow.innerHTML = '<div class="garden-empty">Your garden is waiting to bloom — solve a puzzle to plant your first flower! 🌱</div>';
+      return;
+    }
+    gardenRow.innerHTML = '';
+    state.gardenFlowers.forEach(f => {
+      const span = document.createElement('span');
+      span.className = 'flower';
+      span.textContent = f;
+      gardenRow.appendChild(span);
+    });
+  }
+
+  function renderLevelGrid(){
+    levelGrid.innerHTML = '';
+    LEVELS.forEach(lvl => {
+      const btn = document.createElement('button');
+      btn.className = `level-card ${lvl.cardClass}`;
+      btn.innerHTML = `
+        <div class="level-icon">${lvl.icon}</div>
+        <div>
+          <div class="level-name">${lvl.name}</div>
+          <div class="level-desc">${lvl.desc}</div>
+        </div>
+      `;
+      btn.addEventListener('click', () => startLevel(lvl.id));
+      levelGrid.appendChild(btn);
+    });
+  }
+
+  /* ---------------- Screen switching ---------------- */
+  function showScreen(id){
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+
+  document.getElementById('start-btn').addEventListener('click', () => {
+    window.scrollTo({top: document.querySelector('.levels-title').offsetTop - 20, behavior:'smooth'});
+  });
+  document.getElementById('play-back-btn').addEventListener('click', () => { stopSpeaking(); showScreen('screen-home'); renderGarden(); });
+  document.getElementById('home-btn').addEventListener('click', () => { stopSpeaking(); showScreen('screen-home'); renderGarden(); });
+  document.getElementById('replay-btn').addEventListener('click', () => {
+    if(state.currentLevel === 'quiz') startQuiz(); else startLevel(state.currentLevel);
+  });
+
+  /* ---------------- Gameplay ---------------- */
+  function startLevel(levelId){
+    state.currentLevel = levelId;
+    state.quizMode = false;
+    state.roundLength = PUZZLES_PER_LEVEL;
+    state.puzzles = Array.from({length: PUZZLES_PER_LEVEL}, () => GENERATORS[levelId]());
+    state.puzzleIndex = 0;
+    state.levelStars = 0;
+    showScreen('screen-play');
+    const lvlMeta = LEVELS.find(l => l.id === levelId);
+    document.getElementById('play-level-title').textContent = `${lvlMeta.icon} ${lvlMeta.name}`;
+    renderPuzzle();
+  }
+
+  function startQuiz(){
+    state.currentLevel = 'quiz';
+    state.quizMode = true;
+    state.quizScore = 0;
+    state.roundLength = QUIZ_LENGTH;
+    state.puzzles = Array.from({length: QUIZ_LENGTH}, () => GENERATORS[pick(ALL_TYPES)]());
+    state.puzzleIndex = 0;
+    state.levelStars = 0;
+    showScreen('screen-play');
+    document.getElementById('play-level-title').textContent = `🏆 Big Quiz`;
+    renderPuzzle();
+  }
+
+  document.getElementById('quiz-card').addEventListener('click', startQuiz);
+
+  function renderPuzzle(){
+    state.answered = false;
+    const idx = state.puzzleIndex;
+    const puzzle = state.puzzles[idx];
+    document.getElementById('play-progress-label').textContent = `Puzzle ${idx+1} of ${state.roundLength}`;
+    document.getElementById('progress-fill').style.width = `${(idx / state.roundLength) * 100}%`;
+    document.getElementById('puzzle-question').textContent = puzzle.question;
+    speak(puzzle.question);
+
+    const visualArea = document.getElementById('visual-area');
+    puzzle.renderVisual(visualArea);
+
+    const choicesEl = document.getElementById('choices');
+    choicesEl.innerHTML = '';
+    puzzle.choices.forEach(choice => {
+      const btn = document.createElement('button');
+      btn.className = 'choice-btn';
+      btn.textContent = choice.label;
+      btn.addEventListener('click', () => handleAnswer(btn, choice.value, puzzle.correctValue));
+      choicesEl.appendChild(btn);
+    });
+
+    const feedback = document.getElementById('feedback');
+    feedback.textContent = '';
+    feedback.className = 'feedback';
+    document.getElementById('next-btn').classList.remove('show');
+  }
+
+  function goToNextOrFinish(){
+    const nextBtn = document.getElementById('next-btn');
+    nextBtn.classList.add('show');
+    nextBtn.onclick = () => {
+      state.puzzleIndex++;
+      if(state.puzzleIndex >= state.roundLength){
+        finishLevel();
+      } else {
+        renderPuzzle();
+      }
+    };
+  }
+
+  function handleAnswer(btn, value, correctValue){
+    if(state.answered) return;
+    const feedback = document.getElementById('feedback');
+    const allBtns = document.querySelectorAll('.choice-btn');
+
+    if(value === correctValue){
+      state.answered = true;
+      btn.classList.add('correct');
+      allBtns.forEach(b => b.disabled = true);
+      const goodMsg = pick(encourageGood);
+      feedback.textContent = goodMsg;
+      feedback.className = 'feedback good';
+      speak(goodMsg);
+      state.totalStars++;
+      state.levelStars++;
+      if(state.quizMode) state.quizScore++;
+      state.gardenFlowers.push(pick(FLOWER_EMOJIS));
+      playStarCount.textContent = state.totalStars;
+      spawnConfetti();
+      goToNextOrFinish();
+    } else if(state.quizMode){
+      // Quiz mode: one attempt per question — reveal the answer and move on
+      state.answered = true;
+      btn.classList.add('wrong');
+      allBtns.forEach(b => {
+        b.disabled = true;
+        if(b.textContent === String(correctValue)) b.classList.add('correct');
+      });
+      const badMsg = pick(encourageBad);
+      feedback.textContent = badMsg;
+      feedback.className = 'feedback bad';
+      speak(badMsg);
+      goToNextOrFinish();
+    } else {
+      // Practice mode: gentle retry, no penalty
+      btn.classList.add('wrong');
+      btn.disabled = true;
+      const badMsg = pick(encourageBad);
+      feedback.textContent = badMsg;
+      feedback.className = 'feedback bad';
+      speak(badMsg);
+      setTimeout(() => { btn.classList.remove('wrong'); }, 420);
+    }
+  }
+
+  function finishLevel(){
+    document.getElementById('progress-fill').style.width = '100%';
+    const titleEl = document.getElementById('complete-title');
+    const summaryEl = document.getElementById('complete-summary');
+
+    if(state.quizMode){
+      titleEl.textContent = 'Quiz Complete!';
+      const scoreMsg = `You got ${state.quizScore} out of ${state.roundLength}!`;
+      const pct = state.quizScore / state.roundLength;
+      let tier;
+      if(pct === 1) tier = "Perfect score — you're a math superstar! 🏆";
+      else if(pct >= 0.8) tier = "Amazing work! 🌟";
+      else if(pct >= 0.5) tier = "Nice job! Keep practicing to grow even more. 🌱";
+      else tier = "Good try! Practice makes progress — want to try again? 💪";
+      summaryEl.textContent = `${scoreMsg} ${tier}`;
+      speak(`Quiz complete! ${scoreMsg} ${tier}`);
+    } else {
+      titleEl.textContent = 'Puzzle Patch Complete!';
+      const summary = `You solved ${state.roundLength} puzzles and grew ${state.levelStars} new flowers! Your garden now has ${state.totalStars} stars total.`;
+      summaryEl.textContent = summary + ' 🌟';
+      speak(`Puzzle patch complete! ${summary}`);
+    }
+    renderGarden();
+    showScreen('screen-complete');
+  }
+
+  /* ---------------- Confetti ---------------- */
+  const confettiColors = ['#FF6FA5','#FFD23F','#4CC9F0','#6BCB77','#FF8C61'];
+  function spawnConfetti(){
+    for(let i=0;i<18;i++){
+      const piece = document.createElement('div');
+      piece.className = 'confetti-piece';
+      piece.style.left = rand(10,90) + 'vw';
+      piece.style.background = pick(confettiColors);
+      piece.style.animationDuration = (rand(12,22)/10) + 's';
+      piece.style.transform = `rotate(${rand(0,360)}deg)`;
+      document.body.appendChild(piece);
+      setTimeout(() => piece.remove(), 2600);
+    }
+  }
+
+  /* ---------------- Init ---------------- */
+  renderLevelGrid();
+  renderGarden();
+  setSoundOn(true);
+})();
+</script>
+
+</body>
+</html>
